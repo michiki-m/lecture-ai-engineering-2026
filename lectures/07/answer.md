@@ -4,23 +4,74 @@
 
 <!-- アカウント ID・メールアドレス・トークン・パスワード・画面の URL は書かないでください。`aws sts get-caller-identity` の `Arn` にはメールアドレスが含まれるので貼りません。plan は、problem.md の STEP 3 の手順 5 のコマンド（`terraform show -no-color day7.tfplan | sed ...`）の結果から貼ります。終わらなかった STEP は、空欄のままでかまいません。 -->
 
-- STEP 3 の plan の最後の行：
+- STEP 3 の plan の最後の行：Plan: 36 to add, 0 to change, 0 to destroy.
 - STEP 3 の plan のうち、`aws_lambda_function.chat` のブロック（`# aws_lambda_function.chat will be created` の行から、対応する `}` まで）：
 
 ```text
+  # aws_lambda_function.chat will be created
+  + resource "aws_lambda_function" "chat" {
+      + architectures                  = (known after apply)
+      + arn                            = (known after apply)
+      + code_sha256                    = (known after apply)
+      + filename                       = "./.build/chat_lambda.zip"
+      + function_name                  = "simplechat-chat"
+      + handler                        = "index.lambda_handler"
+      + id                             = (known after apply)
+      + invoke_arn                     = (known after apply)
+      + last_modified                  = (known after apply)
+      + memory_size                    = 128
+      + package_type                   = "Zip"
+      + publish                        = false
+      + qualified_arn                  = (known after apply)
+      + qualified_invoke_arn           = (known after apply)
+      + region                         = "us-east-1"
+      + reserved_concurrent_executions = -1
+      + response_streaming_invoke_arn  = (known after apply)
+      + role                           = (known after apply)
+      + runtime                        = "python3.14"
+      + signing_job_arn                = (known after apply)
+      + signing_profile_version_arn    = (known after apply)
+      + skip_destroy                   = false
+      + source_code_hash               = "97za2F2JQ5p2DkQFhVZZKgsRebHPG5rElraaqnXIPoM="
+      + source_code_size               = (known after apply)
+      + tags_all                       = {
+          + "Environment" = "Dev"
+          + "ManagedBy"   = "Terraform"
+          + "Project"     = "simplechat"
+        }
+      + timeout                        = 30
+      + version                        = (known after apply)
 
+      + environment {
+          + variables = {
+              + "MODEL_ID"                = "us.amazon.nova-lite-v1:0"
+              + "SHARED_BEDROCK_ROLE_ARN" = "arn:aws:iam::801829805030:role/simplechat-shared-bedrock"
+            }
+        }
+
+      + ephemeral_storage (known after apply)
+
+      + logging_config (known after apply)
+
+      + tracing_config (known after apply)
+    }
 ```
 
-- STEP 4 の apply の最後の行：
-- STEP 4 の `cloudfront_distribution_id`：
-- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：
+- STEP 4 の apply の最後の行：website_bucket_name = "simplechat-web-160ef676cc63f04a133052142e"
+- STEP 4 の `cloudfront_distribution_id`：EHKW9LKKHTXCJ
+- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：HTTP/2 401
 - STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行）：
 
 ```text
-
+2026-12-06T06:43:42.715000+00:00 2026/12/06/[$LATEST]700d7e426a1e479c9f93f4039435da26 Using model: us.amazon.nova-lite-v1:0
+2026-12-06T06:43:47.660000+00:00 2026/12/06/[$LATEST]700d7e426a1e479c9f93f4039435da26 Bedrock response: {"output": {"message": {"content": [{"text": "LoRA（Low-Rank Adaptation）は、大規模な言語モデルのパラメータを効率的に調整するための技術です。この方法は、パラメータの更新を低ランク近似によって 行うことにより、計算効率とメモリ効率を向上させることを目的としています。\n\n主な特徴は以下の通りです：\n\n1. **低ランク近似**: モデルの重み行列を低 ランク近似によって近似することで、必要なパラメータの数を大幅に削減します。これにより、モデルのサイズを小さく保ちながら、高性能を維持することができます。\n\n2. **効率的な更新**: 低ランク近似を通じて、モデルの調整や微調整を行う際の計算コストとメモリ使用量を大幅に削減できます。これにより、大規模な モデルの転移学習や微調整をより効率的に行うことができます。\n\n3. **適応性**: LoRAは、既存の言語モデルに適応させることができ、既存のインフラストラク チャやモデルを流用しながら、性能を向上させることができます。\n\nLoRAは、特に大規模な言語モデルを扱う際に有効で、研究や実用的な応用において広く利用されています。例えば、特定のタスクにモデルを適応させる際に、計算資源を節約しながら高性能を得ることができます。\n\nこの技術は、自然言語処理の分野で活発に研究・応用されており、今後さらに発展していくことが期待されています。"}], "role": "assistant"}}, "stopReason": "end_turn", "usage": {"inputTokens": 3, "outputTokens": 346, "totalTokens": 349, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
+2026-12-06T06:43:47.673000+00:00 2026/12/06/[$LATEST]700d7e426a1e479c9f93f4039435da26 REPORT RequestId: 6447cb30-c016-4e18-9349-2722c8f48af1    Duration: 6644.24 ms        Billed Duration: 6973 ms        Memory Size: 128 MB     Max Memory Used: 92 MB  Init Duration: 328.72 ms
 ```
 
 - 気づき・疑問：
+  - **共有ロールへの自動フォールバック**：STEP 1 の単体確認では `ThrottlingException`（`Too many tokens per day`）が発生したものの、アプリ実行時は Lambda 側で共有 Bedrock ロールへ自動的に切り替わり、問題なく回答が返る仕組みを実感できた。
+  - **IaC と認証境界の設計**：`terraform plan` でリソースや IAM 権限を事前確認してから適用できる安心感や、ログイン前の API アクセスが Lambda に到達する前に API Gateway と Cognito によって `401` で遮断される流れを理解できた。
+  - **疑問**：実運用において、このようなロール切り替え（フォールバック）や認証エラーの発生状況は、CloudWatch Logs やメトリクスでどのように監視・アラート設計するのが一般的か気になった。
 
 ## 宿題
 
